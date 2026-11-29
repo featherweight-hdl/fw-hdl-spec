@@ -1,0 +1,8 @@
+{
+  "description": "Notify crossings (N1-N6): a step() gives to three fw_sync_notify crossings; items are delivered at the edge that gave them, crossing by crossing in creation order, to subscribers in subscription order, before the task code waiting on the edge resumes; a give in reset and one with no subscriber are dropped (recorded).",
+  "features": [
+    "domains",
+    "processes"
+  ],
+  "processes": "sim-only"
+}

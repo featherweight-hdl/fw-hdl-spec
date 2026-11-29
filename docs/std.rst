@@ -73,10 +73,21 @@ owner's ``<x>_wait``; ``fw_rv_get_ep`` is ready only while a ``get`` waits.
 .. autosvclass:: fw_hdl_std_pkg::fw_from_sync_ep
    :members:
 
+``fw_sync_notify_ep`` is the outside of a lowered notify crossing: its step
+gives the item of each edge where the owner's ``<x>_valid`` is 1 to its own
+``fw_sync_notify``, so subscribers get it at the edge the owner gave it, as
+in the class model.
+
+.. autosvclass:: fw_hdl_std_pkg::fw_sync_notify_ep
+   :members:
+
 .. autosvclass:: fw_hdl_std_pkg::fw_rv_monitor
    :members:
 
 .. autosvclass:: fw_hdl_std_pkg::fw_rv_mon_listener
+   :members:
+
+.. autosvclass:: fw_hdl_std_pkg::fw_rv_mon_fwd
    :members:
 
 .. autosvclass:: fw_hdl_std_pkg::fw_rv_mon_core

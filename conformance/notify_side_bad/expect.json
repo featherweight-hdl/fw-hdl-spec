@@ -1,0 +1,20 @@
+{
+  "diagnostics": [
+    {
+      "id": "FW-E-XING-SIDE",
+      "path": "top.c.x"
+    },
+    {
+      "id": "FW-E-XING-COMB",
+      "path": "top.c.y"
+    },
+    {
+      "id": "FW-E-XING-SIDE",
+      "path": "top.c.z"
+    }
+  ],
+  "trace": {
+    "clock": "top.clk",
+    "edges": 4
+  }
+}

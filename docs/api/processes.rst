@@ -52,6 +52,24 @@ rules (X1 to X8) are in ``semantics/processes.md``, "Task-sync crossings".
 .. autosvclass:: fw_hdl_pkg::fw_from_sync
    :members:
 
+Notify crossings
+----------------
+
+Sync code never calls user functions. A monitor's ``step()`` gives what it
+saw to a ``fw_sync_notify`` it owns, and each subscriber (a scoreboard, a
+coverage collector) has its ``notify`` called with the item at the same
+edge, after the edge's registers update and before the task code waiting
+on the edge resumes. Nothing is buffered, so the sync side never waits on
+a subscriber, and any number may subscribe. A subscriber reads no signal.
+Lowered, the crossing is an output ``valid``/``data`` pair with no ready.
+The rules (N1 to N8) are in ``semantics/processes.md``, "Notify crossings".
+
+.. autosvclass:: fw_hdl_pkg::fw_sync_notify
+   :members:
+
+.. autosvclass:: fw_hdl_pkg::fw_notify_if
+   :members:
+
 Waiting and time
 ----------------
 

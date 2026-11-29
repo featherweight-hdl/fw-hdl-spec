@@ -245,16 +245,19 @@ connecting their ``pins`` directly.
 
 A monitor is a transactor too, in the monitor role (it extends
 :sv:class:`fw_xtor_monitor`; its pins are an :sv:class:`fw_monitor`), so ``xtor_for(bundle, "monitor")`` finds
-it. Its class side is a list of listeners rather than an endpoint: it
-calls each listener at the first cycle of a transfer and at the
-handshake. For :sv:class:`fw_rv_monitor` the listener extends
-:sv:class:`fw_rv_mon_listener` and overrides ``put_pre``/``put_post``:
+it. Its class side is notify crossings (:sv:class:`fw_sync_notify`) rather
+than an endpoint: its ``step()`` gives each transfer's first cycle and
+its handshake, and the subscribers are called at that edge; the monitor
+itself never calls user code. For :sv:class:`fw_rv_monitor` the crossings
+are ``pre_x`` and ``post_x``; a listener extends
+:sv:class:`fw_rv_mon_listener` and overrides ``put_pre``/``put_post``,
+and ``add_listener`` subscribes it to both. A listener reads no signal:
 
 .. code-block:: systemverilog
 
    class in_seen extends fw_rv_mon_listener #(bit [7:0]);
        virtual function void put_post(input bit [7:0] t);
-           $display("in: %0d", t);          // at the handshake edge
+           $display("in: %0d", t);          // at the handshake's edge
        endfunction
    endclass
 

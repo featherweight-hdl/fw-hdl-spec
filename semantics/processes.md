@@ -153,8 +153,10 @@ For each group, in order:
    whole passes, until a pass changes no wire. A settle that still changes
    after 64 passes is `FW-E-COMB-LOOP`, on each signal that changed in the
    last pass; the run stops.
-4. **Release:** each domain of the group counts the edge. Then the task
-   code waiting on those domains resumes ([Domain operations](#domain-operations)).
+4. **Release:** each domain of the group counts the edge. Then the
+   group's notify crossings deliver the items given at the edge
+   ([Notify crossings](#notify-crossings), N2). Then the task code waiting
+   on those domains resumes ([Domain operations](#domain-operations)).
 
 After a group, registers and the comb logic computed from them both show
 the new values, as in RTL. A signal driven from outside the class tree (an
@@ -269,6 +271,11 @@ blocks, which lower. A `read()` or `write()` of a signal from task code is
 end reports it from the code; a run-time implementation at the access, and
 ignores the write.
 
+A subscriber's `notify` ([Notify crossings](#notify-crossings)) is not
+task code, but follows the same rules: it reads and writes no signal
+(`FW-E-TASK-SIGNAL`) and uses only the process side of task-sync
+crossings. It runs inside the release, at edge *k*, and can't wait.
+
 For a clock domain *d*:
 
 - **T1 Position.** Task code is **at edge *k*** of *d* when *d* released
@@ -345,6 +352,50 @@ A target transactor, which calls out through a port, still has a `run()`
 for that call: it gets each request from a `fw_from_sync`, calls the port,
 and puts the response to a `fw_to_sync`. The pin timing stays in sync code.
 
+## Notify crossings
+
+`fw_sync_notify #(T)` carries items from sync code out to functions: a
+monitor's `step()` gives what it saw, and each **subscriber** (a
+`fw_notify_if #(T)`: a scoreboard, a coverage collector, a checker) has its
+`notify(t)` called with it. Sync code never calls user functions itself.
+Like a task-sync crossing, it is created in `build()` and belongs to its
+**owner**, whose clock and reset domains it shares.
+
+| | Sync side (the owner's `step`) | Function side |
+|---|---|---|
+| `fw_sync_notify` | `give` (`step` only; no room to check) | `subscribe`, `unsubscribe`; `notify` is called |
+
+A subscriber takes no time, so every item is delivered at the edge that
+gave it: nothing is buffered, nothing waits, and the sync side never waits
+on a subscriber (a monitor can't hold the bus).
+
+- **N1 Sides.** Only the owner's `step` blocks call `give`. A `give` from
+  other code is `FW-E-XING-SIDE`, and in a `comb` block `FW-E-XING-COMB`,
+  on the crossing. Code other than sync code (`connect()`, task code, a
+  `notify`) calls `subscribe` and `unsubscribe`.
+- **N2 Delivery at the edge.** An item given at edge *k* is delivered in
+  *k*'s release, after its domains count the edge and before the task
+  code waiting on them resumes. Each subscriber's `notify` is called with
+  it. So a `notify` is at edge *k*, sees the registers after *k*, and task
+  code resumed by *k* sees what it did.
+- **N3 Order.** The items of a group are delivered crossing by crossing in
+  the order the crossings were created, and to each crossing's subscribers
+  in the order they subscribed.
+- **N4 Subscribers.** `notify` is a function. It may write component
+  fields and use the process side of a task-sync crossing (`try_put`,
+  `try_get`; X3 applies). It reads and writes no signal
+  (`FW-E-TASK-SIGNAL`).
+- **N5 No buffering.** An item with no subscribers is dropped; that is not
+  an error.
+- **N6 Reset.** An item given at an edge where the owner's reset domain is
+  asserted is dropped (as X8).
+- **N7 Subscribing in `notify`.** A `subscribe` or `unsubscribe` made in a
+  `notify` takes effect from the next item.
+- **N8 One item per edge.** A second `give` on one crossing at one edge is
+  `FW-E-NOTIFY-MULTI`, on the crossing; its item is dropped. A static
+  front end reports it where it can tell; a run-time implementation at the
+  `give`.
+
 ## Time
 
 - Time is simulation time. `fw_time::now()` returns it;
@@ -415,3 +466,16 @@ drives the ports (in a mixed simulation, the task side):
   (`take` into something other than a local of the block, `take` or
   `give` in a loop, two step blocks handing off on one crossing) is
   `FW-E-XING-LOWER`, on the component.
+
+### Notify crossings
+
+A component's notify crossing `x` lowers to output ports `x_valid` and
+`T x_data`, with no ready: `give(v)` makes `x_valid` 1 and `x_data` `v`,
+computed as a `fw_from_sync`'s are (combinational, from the owner's `step`
+evaluated before the edge; 0 and `T'(0)` otherwise and in the reset
+branch). The item is the one delivered at the edge where `x_valid` is 1.
+The subscribers are not in the module: whatever samples the ports at the
+edge (a bridge, std's `fw_sync_notify_ep`) runs the delivery (N2, N3).
+Ports of a child become ports of its parent as for task-sync crossings.
+A `give` the front end can't lower (in a loop, from two step blocks) is
+`FW-E-XING-LOWER`, on the component.

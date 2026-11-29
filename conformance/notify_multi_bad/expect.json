@@ -1,0 +1,35 @@
+{
+  "diagnostics": [
+    {
+      "id": "FW-E-NOTIFY-MULTI",
+      "path": "top.m.a"
+    }
+  ],
+  "trace": {
+    "clock": "top.clk",
+    "edges": 6,
+    "signals": [
+      "top.r.o"
+    ],
+    "rows": [
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        0
+      ],
+      [
+        17
+      ],
+      [
+        17
+      ]
+    ]
+  }
+}

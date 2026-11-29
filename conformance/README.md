@@ -176,6 +176,10 @@ reset `top.rst`, synchronous, active low, asserted at edges 1 and 2. A
 | sync_xing_side_bad | `FW-E-XING-SIDE` (X1): process side from sync code; sync side from a non-owner's `step`; sync side from task code | sim-only |
 | sync_xing_comb_bad | `FW-E-XING-COMB` (X2): `take` and `give` in a comb block | sim-only |
 | xing_reset_bad | `FW-E-XING-RESET` (X9): from another reset domain, a `put` while the owner's reset is asserted returns at once and drops its item; a `get` blocked when it asserts returns then (X8 empties the crossing); a put after the deassert goes through (recorded) | sim-only |
+| notify_ok | notify crossings (N1-N6): items delivered at the edge that gave them, crossing by crossing in creation order, to subscribers in subscription order, before task code waiting on the edge resumes; dropped in reset and with no subscriber (recorded) | sim-only |
+| notify_side_bad | `FW-E-XING-SIDE`, `FW-E-XING-COMB` (N1): `give` from task code and in a comb block; `subscribe` from a step block | sim-only |
+| notify_multi_bad | `FW-E-NOTIFY-MULTI` (N8): two `give`s at one edge; the second is dropped (recorded) | sim-only |
+| notify_signal_bad | `FW-E-TASK-SIGNAL` (N4): a subscriber's `notify` reads a signal | sim-only |
 | edge_div | a derived domain's edges fixed from time 0, whenever `tick` is called (recorded); a root and a derived domain at one time are one group | sim-only |
 | edge_period_bad | `FW-E-CLOCK-PERIOD` (`mul` 3 of 10 ns at 1 ps); a 45-degree phase is fine | sim-only |
 

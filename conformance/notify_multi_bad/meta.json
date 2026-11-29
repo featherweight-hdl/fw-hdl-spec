@@ -1,0 +1,8 @@
+{
+  "description": "FW-E-NOTIFY-MULTI (N8), on the crossing: two gives at one edge; the second item is dropped (recorded).",
+  "features": [
+    "domains",
+    "processes"
+  ],
+  "processes": "sim-only"
+}

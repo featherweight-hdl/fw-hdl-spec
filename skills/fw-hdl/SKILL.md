@@ -206,8 +206,9 @@ never on type-name strings.
 | `fw_rv_initiator #(T)` | `put(d)` drives the beat; returns at the handshake; no added cycle |
 | `fw_rv_target #(T)` | each beat becomes a `put` through its port `p` |
 | `fw_rv_get_ep #(T)` | pull side: `get(d)` raises `ready` only while called |
-| `fw_rv_monitor #(T)` + `fw_rv_mon_listener` | `put_pre`/`put_post` at first cycle / handshake; `add_listener(l)` |
+| `fw_rv_monitor #(T)` + `fw_rv_mon_listener` | `step()` gives to notify crossings `pre_x`/`post_x`; a listener's `put_pre`/`put_post` is called at that edge; `add_listener(l)` |
 | `fw_to_sync_ep`, `fw_from_sync_ep` | the outside of a lowered task-sync crossing (mixed sim) |
+| `fw_sync_notify_ep` | the outside of a lowered notify crossing (mixed sim): `subscribe` on it |
 | `fw_inbox #(T)` | a put/get queue for tests; `stall` back-pressures |
 | `fw_timed_channel` | base of a kit's timed channel |
 
@@ -262,6 +263,13 @@ virtual function void reset_state();  acc = 0;  endfunction
 (The payloads are package-level typedefs. A parameterized API declares them in the
 interface class instead, and a class implementing it doesn't inherit them, so the
 transactor re-declares them: fw-hdl `examples/wb_xtor/src/wb_pkg.sv`.)
+
+**Monitors report through notify crossings.** Sync code never calls user functions:
+a monitor's `step()` gives to a `fw_sync_notify #(T)` (`give(v)`, step only, once per
+edge), and each subscriber (`fw_notify_if #(T)`, `subscribe(s)` in `connect()`) has
+`notify(t)` called at that edge, before task code waiting on it resumes. Nothing is
+buffered and nothing back-pressures; a subscriber reads no signal. Lowered, it is an
+output `x_valid`/`x_data` pair (no ready).
 
 A target that calls out through its port keeps a `run()` *only* to make that call
 (`reqs.get(r); i.access(s, r); rsps.put(s);`); its pin timing stays in

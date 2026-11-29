@@ -70,12 +70,13 @@ object.
 | `FW-E-COMB-LOOP` | a settle still changing after 64 passes (run time) | each signal changed in the last pass |
 | `FW-E-CLOCK-NONE` | `tick` on a clock domain with no edges: no net, no `period`, or a derivation whose edges can't be computed | the object `tick` is keyed by |
 | `FW-E-CLOCK-PERIOD` | a computed edge time (`mul` > 1, `phase`) that isn't a whole number of the time precision | the domain |
-| `FW-E-TASK-SIGNAL` | task code (`run()` and what it calls, forked threads, an export's API task, an API function called from task code through a port) reading or writing a signal (processes.md, "Task code"); run time: the write is ignored | the component |
-| `FW-E-XING-SIDE` | a task-sync crossing's sync side used other than by its owner's sync code, or `take`/`give` outside a `step` block; its process side used from sync code | the crossing |
+| `FW-E-TASK-SIGNAL` | task code (`run()` and what it calls, forked threads, an export's API task, an API function called from task code through a port), or a notify subscriber's `notify`, reading or writing a signal (processes.md, "Task code"); run time: the write is ignored | the component |
+| `FW-E-XING-SIDE` | a task-sync or notify crossing's sync side used other than by its owner's sync code, or `take`/`give` outside a `step` block; its process side used from sync code | the crossing |
 | `FW-E-XING-COMB` | `take` or `give` in a `comb` block | the crossing |
 | `FW-E-XING-RESET` | a process-side call (`put`, `get`, `try_*`) on a task-sync crossing while its owner's reset domain is asserted, or blocked at the edge where it asserts, from a thread of another reset domain or none (X9); run time: the call returns at once, `try_*` returns 0 | the crossing |
 | `FW-E-EMIT-RUN` | a component that implements `run()` asked to be emitted (static front end), unless its `run()` only hands off: task-sync crossing calls, its API-port calls and locals, no state, signals or time (processes.md, "Lowering") | the component |
-| `FW-E-XING-LOWER` | a task-sync crossing use the static front end can't lower to ready/valid ports (processes.md, "Lowering") | the component |
+| `FW-E-XING-LOWER` | a task-sync or notify crossing use the static front end can't lower to its ports (processes.md, "Lowering") | the component |
+| `FW-E-NOTIFY-MULTI` | a second `give` on one notify crossing at one edge (processes.md, "Notify crossings", N8); run time: the item is dropped | the crossing |
 | `FW-E-EMIT-TIME` | `fw_time` or a waiting domain operation in a lowered process (static front end) | the component |
 
 Protocols ([protocols](protocols.md)). An endpoint bound outside

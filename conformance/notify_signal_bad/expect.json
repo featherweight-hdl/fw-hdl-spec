@@ -1,0 +1,12 @@
+{
+  "diagnostics": [
+    {
+      "id": "FW-E-TASK-SIGNAL",
+      "path": "top.m"
+    }
+  ],
+  "trace": {
+    "clock": "top.clk",
+    "edges": 4
+  }
+}

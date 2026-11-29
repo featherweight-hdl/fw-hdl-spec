@@ -1,0 +1,8 @@
+{
+  "description": "FW-E-TASK-SIGNAL (N4): a notify subscriber reads a signal.",
+  "features": [
+    "domains",
+    "processes"
+  ],
+  "processes": "sim-only"
+}

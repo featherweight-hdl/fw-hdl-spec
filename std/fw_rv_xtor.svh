@@ -207,7 +207,10 @@ endclass
 // ``fw_put_if_listener`` would (that lives in std's generated package, not
 // visible here). A class, not an interface class: the kit would take an
 // interface class here for an API and derive collateral for it. A user
-// extends it and overrides what it needs.
+// extends it and overrides what it needs. The calls come through the
+// monitor's notify crossings (semantics/processes.md, "Notify crossings"):
+// at the edge that saw the transfer, after its registers update; a listener
+// reads no signal.
 //
 // :param T: the payload type
 virtual class fw_rv_mon_listener #(type T = bit);
@@ -220,12 +223,35 @@ virtual class fw_rv_mon_listener #(type T = bit);
     endfunction
 endclass
 
-// The ready/valid monitor (protocol-kit prep §6). At each edge it calls
-// ``pre`` for the first cycle of a transfer (``valid`` with no transfer
-// pending) and ``post`` for the handshake (``valid && ready``); both for a
-// transfer accepted in its first cycle. It never buffers and never drops a
-// beat. A user extends it and overrides the hooks, or attaches listeners,
-// which see the same calls as ``put_pre``/``put_post``::
+// Subscribes an :sv:class:`fw_rv_mon_listener` to one of an
+// :sv:class:`fw_rv_monitor`'s crossings: ``put_pre`` for ``pre_x`` (``post``
+// 0), ``put_post`` for ``post_x`` (``post`` 1).
+//
+// :param T: the payload type
+class fw_rv_mon_fwd #(type T = bit) implements fw_notify_if #(T);
+    fw_rv_mon_listener #(T) l;
+    bit                     post;
+
+    function new(fw_rv_mon_listener #(T) l, bit post);
+        this.l = l;
+        this.post = post;
+    endfunction
+
+    // Forwards ``t`` to the listener.
+    virtual function void notify(input T t);
+        if (post) l.put_post(t);
+        else l.put_pre(t);
+    endfunction
+endclass
+
+// The ready/valid monitor (protocol-kit prep §6). At each edge its
+// ``step()`` gives the beat to ``pre_x`` for the first cycle of a transfer
+// (``valid`` with no transfer pending) and to ``post_x`` for the handshake
+// (``valid && ready``); both for a transfer accepted in its first cycle.
+// It never buffers and never drops a beat, and it calls no user code: a
+// subscriber of ``pre_x``/``post_x`` (:sv:class:`fw_notify_if`), or a
+// listener, which sees the same items as ``put_pre``/``put_post``, is
+// called at the edge, ``pre_x`` before ``post_x``::
 //
 //     m.pins.connect(x.pins);          // tap a link
 //     m.add_listener(l);
@@ -241,10 +267,27 @@ class fw_rv_monitor #(type T = bit) extends fw_xtor_monitor #(fw_rv_if #(T))
     // The pin core.
     fw_rv_mon_core #(T) c;
 
-    // Creates ``pins`` (the base, the tapped link) and ``c``.
+    // The first cycle of each transfer.
+    fw_sync_notify #(T) pre_x;
+
+    // The handshake of each transfer.
+    fw_sync_notify #(T) post_x;
+
+    // The attached listeners and their subscriptions to pre_x, post_x.
+    fw_rv_mon_listener #(T) m_listeners[$];
+    fw_rv_mon_fwd #(T)      m_pre[$], m_post[$];
+
+    // Creates ``pins`` (the base, the tapped link), ``c``, ``pre_x`` and
+    // ``post_x``, and subscribes the listeners attached before it ran.
     virtual function void build();
         super.build();
-        c = fw_rv_mon_core #(T)::create("c", this);
+        c      = fw_rv_mon_core #(T)::create("c", this);
+        pre_x  = fw_sync_notify #(T)::create("pre_x", this);
+        post_x = fw_sync_notify #(T)::create("post_x", this);
+        foreach (m_pre[i]) begin
+            pre_x.subscribe(m_pre[i]);
+            post_x.subscribe(m_post[i]);
+        end
     endfunction
 
     // Taps ``pins`` with the core.
@@ -252,44 +295,40 @@ class fw_rv_monitor #(type T = bit) extends fw_xtor_monitor #(fw_rv_if #(T))
         c.p.connect(pins);
     endfunction
 
-    // Called for the first cycle of a transfer.
-    virtual function void pre(T d);
-    endfunction
-
-    // Called for the handshake.
-    virtual function void post(T d);
-    endfunction
-
-    // The attached listeners.
-    fw_rv_mon_listener #(T) m_listeners[$];
-
-    // Attaches ``l``.
+    // Attaches ``l``: subscribes it to ``pre_x`` and ``post_x`` (in
+    // ``build()`` if called before it, as a parent's ``build()`` may).
     virtual function void add_listener(input fw_rv_mon_listener #(T) l);
+        fw_rv_mon_fwd #(T) a = new(l, 0);
+        fw_rv_mon_fwd #(T) b = new(l, 1);
         m_listeners.push_back(l);
+        m_pre.push_back(a);
+        m_post.push_back(b);
+        if (pre_x != null) begin
+            pre_x.subscribe(a);
+            post_x.subscribe(b);
+        end
     endfunction
 
     // Detaches ``l``.
     virtual function void remove_listener(input fw_rv_mon_listener #(T) l);
         foreach (m_listeners[i]) begin
             if (m_listeners[i] == l) begin
+                if (pre_x != null) begin
+                    pre_x.unsubscribe(m_pre[i]);
+                    post_x.unsubscribe(m_post[i]);
+                end
                 m_listeners.delete(i);
+                m_pre.delete(i);
+                m_post.delete(i);
                 return;
             end
         end
     endfunction
 
-    // At each edge of its clock domain, reports the cycle before it; the
-    // listeners are called beside the hooks, so an override need not call
-    // ``super``.
+    // At each edge of its clock domain, reports the cycle before it.
     virtual function void step();
         T d = pins.data.read();
-        if (c.first.read()) begin
-            pre(d);
-            foreach (m_listeners[i]) m_listeners[i].put_pre(d);
-        end
-        if (c.fire.read()) begin
-            post(d);
-            foreach (m_listeners[i]) m_listeners[i].put_post(d);
-        end
+        if (c.first.read()) pre_x.give(d);
+        if (c.fire.read()) post_x.give(d);
     endfunction
 endclass

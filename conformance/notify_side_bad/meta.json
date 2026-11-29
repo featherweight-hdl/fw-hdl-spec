@@ -1,0 +1,8 @@
+{
+  "description": "FW-E-XING-SIDE and FW-E-XING-COMB (N1), on the crossing: give from task code, give in a comb block, subscribe from a step block.",
+  "features": [
+    "domains",
+    "processes"
+  ],
+  "processes": "sim-only"
+}
