@@ -430,6 +430,32 @@ to RTL. It does not lower:
   `FW-E-EMIT-TIME`, on the component. `in_reset` is lowered in `step()`
   and `comb()`.
 
+A front end may lower `run()` as well, as an option (fe-sv's
+`to_ir(lower_run=True)`; fw-hdl `docs/design/run-lowering-plan.md`). The
+lowered `run()` is in the component's module: its crossings are the far
+side of their ports, which become nets, with each crossing's queue. Edge
+for edge it is the class model: the code that runs at edge *k* (T1) is the
+logic that edge *k* registers, so a `get` whose item is there shares its
+cycle with the code after it, and a `put` returns at the edge its item is
+taken. A `for` loop that doesn't wait runs in one cycle; `tick(this[, n])`
+is the only other cycle boundary. Its registers reset with the process
+(its locals, its crossings, where it is), its fields only where
+`reset_state()` sets them; the reset is synchronous or asynchronous as the
+reset domain's `style` is. A port of std's `fw_get_if` or `fw_put_if` that
+`run()` calls `get` or `put` through, left unbound at a lowering top,
+becomes ready/valid pins of the module, `<port>_valid`, `<port>_ready` and
+`<port>_data` (the item's type), with the timing of std's pin endpoints
+(`fw_rv_get_ep`: `ready` while a `get` waits; `fw_rv_initiator`: `valid`
+while a `put` waits). A component param `run()` reads is its elaborated
+value, a constant (one module per value). The subset, for now: the process
+side of its own task-sync crossings (`get`, `put`, depth 1), std get and
+put ports as above, locals and its own fields (not ones a `step` or `comb`
+writes), integral types and packed structs (their fields read and
+written), package functions and tables, `tick(this[, n])`,
+`wait_reset_done(this)` (a no-op). Anything else is `FW-E-EMIT-RUN` naming
+the construct: calls through other API ports (or a bound port: open),
+`fork`, `fw_time`, a `while` that doesn't wait.
+
 Task code other than `run()` (an export's task, say) is not lowered
 either; it is left out of the module, which is not an error.
 

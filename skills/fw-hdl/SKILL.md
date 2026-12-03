@@ -92,7 +92,7 @@ A component gets processes by **implementing** interfaces; nothing registers the
 | `fw_step_if` | `function void step()` | clocked | `always_ff` |
 | `fw_comb_if` | `function void comb()` | combinational | `always_comb` |
 | `fw_reset_state_if` | `function void reset_state()` | reset values | the reset branch |
-| `fw_run_if` | `task run()` | behavioral | nothing (simulation only; `FW-E-EMIT-RUN` if emitted) |
+| `fw_run_if` | `task run()` | behavioral | nothing (`FW-E-EMIT-RUN` if emitted), or its logic in the module with fe-sv's `lower_run` (a subset; processes.md "Lowering") |
 
 - `s.read()` on any direction; `s.write(v)` (whole value) not on an effective input.
 - **Register or wire follows from the writer**: written in `step()` it is a register
@@ -274,7 +274,10 @@ output `x_valid`/`x_data` pair (no ready).
 A target that calls out through its port keeps a `run()` *only* to make that call
 (`reqs.get(r); i.access(s, r); rsps.put(s);`); its pin timing stays in
 `step()`/`comb()`. A class whose `run()` does more than hand off (task-sync crossing methods and
-its API-port calls) can't be lowered (`FW-E-EMIT-RUN`). At a lowering top (fe-sv
+its API-port calls) can't be lowered (`FW-E-EMIT-RUN`), unless fe-sv lowers `run()`
+itself (`to_ir(lower_run=True)`, dfm `Elaborate` with `lower_run: true`: a subset,
+processes.md "Lowering"; std `fw_get_if`/`fw_put_if` ports it calls `get`/`put` through
+become `<port>_valid`/`_ready`/`_data` pins). At a lowering top (fe-sv
 `elaborate(..., lower=True)`, dfm `Elaborate` with `lower: true`) the target's port
 may stay unbound (lowering drops `run()`; simulation and a plain elaboration must bind it), and
 the top needs a reset domain (`FW-E-DOM-NONE` otherwise). `take`/`give` in `comb()`
@@ -323,7 +326,8 @@ Model sources are dfm FileSets of type **`fwHdlSource`**; RTL of externs is
 - A scan sees a parameterized class only through a specialization, so scan a
   source that names one (a bench or a typedef).
 - `Elaborate` maps to IR for emission, so a top with `run()` fails there
-  (`FW-E-EMIT-RUN`). Elaborate testbench tops with rt-sv instead.
+  (`FW-E-EMIT-RUN`) unless its `run()` is lowered (`lower_run`, a subset).
+  Elaborate testbench tops with rt-sv instead.
 - Running on rt-sv (simulation): compile the dfm fileset
   `fw.hdl.rt.sv.fw_hdl_pkg` before your sources. rt-sv has no public
   elaborate-and-run entry yet, so copy wb_xtor's `tb/wb_xtor_tb_top.sv` and

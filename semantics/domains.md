@@ -267,6 +267,11 @@ the same module interfaces:
   connection declares one inverted net per domain and uses it for every
   such sink. The polarity is the `pin_attr_t` member `active_low`, so a
   user kind with one is inverted the same way.
+- A process block's registers reset in the style of the reset domain its
+  reset resolves to (the domain's `style`): synchronously for `SYNC`,
+  asynchronously for `ASYNC`. It is a property of the class too: where
+  instances of the class resolve to domains of different styles, the
+  block takes the style its net's attributes give (`ANY`: asynchronous).
 - A generated port name that collides with another port of the module is
   `FW-E-DOM-PORTNAME`, on the class's first instance (least path). Ports
   are never renamed silently.

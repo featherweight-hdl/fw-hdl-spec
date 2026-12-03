@@ -74,7 +74,7 @@ object.
 | `FW-E-XING-SIDE` | a task-sync or notify crossing's sync side used other than by its owner's sync code, or `take`/`give` outside a `step` block; its process side used from sync code | the crossing |
 | `FW-E-XING-COMB` | `take` or `give` in a `comb` block | the crossing |
 | `FW-E-XING-RESET` | a process-side call (`put`, `get`, `try_*`) on a task-sync crossing while its owner's reset domain is asserted, or blocked at the edge where it asserts, from a thread of another reset domain or none (X9); run time: the call returns at once, `try_*` returns 0 | the crossing |
-| `FW-E-EMIT-RUN` | a component that implements `run()` asked to be emitted (static front end), unless its `run()` only hands off: task-sync crossing calls, its API-port calls and locals, no state, signals or time (processes.md, "Lowering") | the component |
+| `FW-E-EMIT-RUN` | a component that implements `run()` asked to be emitted (static front end), unless its `run()` only hands off: task-sync crossing calls, its API-port calls and locals, no state, signals or time; with the front end's `run()` lowering on, a `run()` construct outside the lowered subset, named in the message (processes.md, "Lowering") | the component |
 | `FW-E-XING-LOWER` | a task-sync or notify crossing use the static front end can't lower to its ports (processes.md, "Lowering") | the component |
 | `FW-E-NOTIFY-MULTI` | a second `give` on one notify crossing at one edge (processes.md, "Notify crossings", N8); run time: the item is dropped | the crossing |
 | `FW-E-EMIT-TIME` | `fw_time` or a waiting domain operation in a lowered process (static front end) | the component |
