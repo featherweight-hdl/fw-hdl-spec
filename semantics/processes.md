@@ -430,6 +430,12 @@ to RTL. It does not lower:
   `FW-E-EMIT-TIME`, on the component. `in_reset` is lowered in `step()`
   and `comb()`.
 
+Component state and block locals of a fixed-size unpacked array of an
+integral or packed-struct element (`T x[n]`) lower to array nets. A lowered
+block reads `params.f` as the module parameter `f`; where the module is a
+specialization, as `f`'s value (an indexed packed array as a table of its
+elements).
+
 A front end may lower `run()` as well, as an option (fe-sv's
 `to_ir(lower_run=True)`; fw-hdl `docs/design/run-lowering-plan.md`). The
 lowered `run()` is in the component's module: its crossings are the far
