@@ -82,6 +82,7 @@ typedef fw_domain #(fw_reset_kind) fw_reset_domain;
 `include "fw_time.svh"
 `include "fw_to_sync.svh"
 `include "fw_from_sync.svh"
+`include "fw_from_sync_held.svh"
 `include "fw_notify_if.svh"
 `include "fw_sync_notify.svh"
 
